@@ -1,3 +1,9 @@
+## [5.1.36](https://github.com/salesforcecli/plugin-data/compare/5.1.35...5.1.36) (2026-12-07)
+
+### Bug Fixes
+
+- **deps:** bump undici from 8.13.1 to 8.14.0 ([937107c](https://github.com/salesforcecli/plugin-data/commit/937107cae2738c40af715977865cae5f0754f12f))
+
 ## [5.1.35](https://github.com/salesforcecli/plugin-data/compare/5.1.34...5.1.35) (2026-12-06)
 
 ### Bug Fixes
