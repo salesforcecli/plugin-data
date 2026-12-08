@@ -119,15 +119,18 @@ export class DataSoqlQueryCommand extends SfCommand<DataQueryResult> {
       const queryString = flags.query ?? fs.readFileSync(flags.file as string, 'utf8');
       const conn = flags['target-org'].getConnection(flags['api-version']);
       if (flags['result-format'] !== 'json') this.spinner.start(messages.getMessage('queryRunningMessage'));
+      const runsReporter = Boolean(flags['output-file'] ?? !this.jsonEnabled());
       const queryResult = await this.runSoqlQuery(
         flags['use-tooling-api'] ? conn.tooling : conn,
         queryString,
         this.logger,
         this.configAggregator.getInfo('org-max-query-limit').value as number,
-        flags['all-rows']
+        flags['all-rows'],
+        // only the human and csv reporters use the columns
+        runsReporter && (flags['result-format'] === 'human' || flags['result-format'] === 'csv')
       );
 
-      if (flags['output-file'] ?? !this.jsonEnabled()) {
+      if (runsReporter) {
         displayResults({ ...queryResult }, flags['result-format'], flags['output-file']);
       }
 
@@ -147,9 +150,14 @@ export class DataSoqlQueryCommand extends SfCommand<DataQueryResult> {
     query: string,
     logger: Logger,
     maxFetch = 50_000,
-    allRows = false
+    allRows = false,
+    includeColumns = false
   ): Promise<SoqlQueryResult> {
     logger.debug('running query');
+
+    const columnsRequest = includeColumns ? retrieveColumns(connection, query, logger) : undefined;
+    // the query is awaited first, so without this a failed column request is an unhandled rejection
+    columnsRequest?.catch(() => {});
 
     const result = await connection.query(query, {
       autoFetch: true,
@@ -168,7 +176,7 @@ export class DataSoqlQueryCommand extends SfCommand<DataQueryResult> {
 
     logger.debug(`Query complete with ${result.totalSize} records returned`);
 
-    const columns = result.totalSize ? await retrieveColumns(connection, query, logger) : [];
+    const columns = result.totalSize && columnsRequest ? await columnsRequest : [];
 
     return {
       query,
