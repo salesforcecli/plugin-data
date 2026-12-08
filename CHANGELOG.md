@@ -1,3 +1,9 @@
+## [5.1.37](https://github.com/salesforcecli/plugin-data/compare/5.1.36...5.1.37) (2026-12-08)
+
+### Performance Improvements
+
+- **query:** skip the column request when the output does not use it ([#1600](https://github.com/salesforcecli/plugin-data/issues/1600)) ([7c3c734](https://github.com/salesforcecli/plugin-data/commit/7c3c7346fb54df31324361d4a9c4e1c35e50e4e2))
+
 ## [5.1.36](https://github.com/salesforcecli/plugin-data/compare/5.1.35...5.1.36) (2026-12-07)
 
 ### Bug Fixes
