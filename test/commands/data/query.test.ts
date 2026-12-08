@@ -14,7 +14,9 @@
  * limitations under the License.
  */
 
-import { resolve } from 'node:path';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Config } from '@oclif/core/config';
@@ -23,7 +25,9 @@ import { OrgConfigProperties } from '@salesforce/core';
 import { TestContext, MockTestOrgData } from '@salesforce/core/testSetup';
 import sinon from 'sinon';
 import { expect, config as chaiConfig } from 'chai';
+import { AnyJson, ensureJsonMap, ensureString } from '@salesforce/ts-types';
 import { soqlQueryExemplars } from '../../test-files/soqlQuery.exemplars.js';
+import { queryFieldsExemplars } from '../../test-files/queryFields.exemplars.js';
 import { DataSoqlQueryCommand } from '../../../src/commands/data/query.js';
 import { SoqlQueryResult } from '../../../src/types.js';
 
@@ -237,6 +241,101 @@ describe('Execute a SOQL statement', (): void => {
         expect(/.*?bar.*?0.*/.test(stdout)).to.be.true;
         expect(stdout).to.include('records retrieved: 17');
       });
+    });
+  });
+
+  describe('column requests', () => {
+    const query = 'SELECT Id, Name FROM Contact';
+    const tempDir = mkdtempSync(join(tmpdir(), 'data-query-'));
+    let urls: string[];
+
+    const requestUrl = (request: AnyJson): string =>
+      typeof request === 'string' ? request : ensureString(ensureJsonMap(request).url);
+    const columnRequests = (): number => urls.filter((url) => url.includes('columns=true')).length;
+    const run = (flags: string[]) =>
+      captureOutput<SoqlQueryResult['result']>(async () =>
+        DataSoqlQueryCommand.run(['--target-org', 'test@org.com', '--query', query, ...flags], config)
+      );
+
+    after(() => {
+      rmSync(tempDir, { recursive: true, force: true });
+    });
+    beforeEach(() => {
+      urls = [];
+      $$.fakeConnectionRequest = (request: AnyJson): Promise<AnyJson> => {
+        const url = requestUrl(request);
+        urls.push(url);
+        if (url.includes('columns=true')) {
+          return Promise.resolve({ columnMetadata: queryFieldsExemplars.simpleQuery.columnMetadata });
+        }
+        if (url.includes(encodeURIComponent(query))) {
+          return Promise.resolve({
+            totalSize: 1,
+            done: true,
+            records: [{ attributes: { type: 'Contact' }, Id: '003000000000001AAA', Name: 'Ada Lovelace' }],
+          });
+        }
+        return Promise.resolve({ totalSize: 0, done: true, records: [] });
+      };
+    });
+
+    for (const [name, flags] of [
+      ['--json', ['--json']],
+      ['--result-format json', ['--result-format', 'json']],
+      [
+        '--result-format json written to a file',
+        ['--result-format', 'json', '--output-file', join(tempDir, 'out.json')],
+      ],
+    ] as const) {
+      it(`sends no column request for ${name}`, async () => {
+        await run([...flags]);
+        expect(columnRequests()).to.equal(0);
+      });
+    }
+
+    it('sends a column request for csv written to a file with --json', async () => {
+      await run(['--result-format', 'csv', '--output-file', join(tempDir, 'out.csv'), '--json']);
+      expect(columnRequests()).to.equal(1);
+    });
+
+    it('shows the queried fields in human output', async () => {
+      const { stdout } = await run([]);
+      expect(columnRequests()).to.equal(1);
+      expect(stdout).to.include('Ada Lovelace');
+    });
+
+    it('ignores a failed column request when the query returns no records', async () => {
+      $$.fakeConnectionRequest = (request: AnyJson): Promise<AnyJson> =>
+        requestUrl(request).includes('columns=true')
+          ? Promise.reject(new Error('column request failed'))
+          : Promise.resolve({ totalSize: 0, done: true, records: [] });
+      const { stdout, error } = await run([]);
+      expect(error).to.equal(undefined);
+      expect(stdout).to.include('Total number of records retrieved: 0');
+    });
+
+    it('reports the query error, with no unhandled rejection, when both requests fail', async () => {
+      const unhandled: unknown[] = [];
+      const onUnhandled = (reason: unknown): void => {
+        unhandled.push(reason);
+      };
+      process.on('unhandledRejection', onUnhandled);
+      try {
+        $$.fakeConnectionRequest = (request: AnyJson): Promise<AnyJson> =>
+          Promise.reject(
+            new Error(
+              requestUrl(request).includes('columns=true')
+                ? 'column request failed'
+                : 'MALFORMED_QUERY: unexpected token'
+            )
+          );
+        const { error } = await run([]);
+        await new Promise((done) => setImmediate(done));
+        expect(error?.message).to.include('MALFORMED_QUERY');
+        expect(unhandled).to.deep.equal([]);
+      } finally {
+        process.off('unhandledRejection', onUnhandled);
+      }
     });
   });
 });
