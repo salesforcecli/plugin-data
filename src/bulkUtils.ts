@@ -134,26 +134,22 @@ async function bulkRequest(
 
   const normalizedUrl = conn.normalizeUrl(url);
 
-  // Prepare request headers with authorization
-  const headers: { [name: string]: string } = {
-    'content-Type': 'text/csv',
-  };
-
   // ensure undici gets a valid access token
   await conn.refreshAuth();
 
-  if (conn.accessToken) {
-    headers.Authorization = `Bearer ${conn.accessToken}`;
-  }
-
   const httpProxy =
     process.env.https_proxy ?? process.env.http_proxy ?? process.env.HTTPS_PROXY ?? process.env.HTTP_PROXY;
+  const dispatcher = httpProxy ? new ProxyAgent(httpProxy) : undefined;
 
-  const response = await fetch(normalizedUrl, {
-    method: 'GET',
-    headers,
-    dispatcher: httpProxy ? new ProxyAgent(httpProxy) : undefined,
-  });
+  // sendWithAuth supplies new auth headers (Authorization, plus a DPoP proof for DPoP-bound sessions) on each attempt,
+  // records any DPoP-Nonce from the response, and retries once on a use_dpop_nonce challenge.
+  const response = await conn.sendWithAuth('GET', normalizedUrl, (authHeaders) =>
+    fetch(normalizedUrl, {
+      method: 'GET',
+      headers: { 'content-Type': 'text/csv', ...authHeaders },
+      dispatcher,
+    })
+  );
 
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}: ${response.statusText}`);
