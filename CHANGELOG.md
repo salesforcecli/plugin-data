@@ -1,3 +1,9 @@
+# [5.2.0](https://github.com/salesforcecli/plugin-data/compare/5.1.37...5.2.0) (2026-12-10)
+
+### Features
+
+- added dpop support (W-24703115) ([#1599](https://github.com/salesforcecli/plugin-data/issues/1599)) ([b13252d](https://github.com/salesforcecli/plugin-data/commit/b13252dc5434e3a98faf9686c0a06a271ac5a84d))
+
 ## [5.1.37](https://github.com/salesforcecli/plugin-data/compare/5.1.36...5.1.37) (2026-12-08)
 
 ### Performance Improvements
