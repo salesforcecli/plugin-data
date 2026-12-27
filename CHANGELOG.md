@@ -1,3 +1,9 @@
+## [5.2.2](https://github.com/salesforcecli/plugin-data/compare/5.2.1...5.2.2) (2026-12-27)
+
+### Bug Fixes
+
+- **deps:** bump @oclif/multi-stage-output from 1.0.13 to 1.0.15 ([cf37873](https://github.com/salesforcecli/plugin-data/commit/cf37873051f0163def10f298e126f7630f2583bc))
+
 ## [5.2.1](https://github.com/salesforcecli/plugin-data/compare/5.2.0...5.2.1) (2026-12-21)
 
 ### Bug Fixes
