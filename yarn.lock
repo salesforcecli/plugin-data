@@ -1247,10 +1247,10 @@
     wrap-ansi "^7.0.0"
     wsl-utils "^0.4.0"
 
-"@oclif/multi-stage-output@^1.0.9":
-  version "1.0.13"
-  resolved "https://registry.yarnpkg.com/@oclif/multi-stage-output/-/multi-stage-output-1.0.13.tgz#f4db012b2d7d135821b65f661d4df6c653d9f345"
-  integrity sha512-wpUVz43nEoSVjBvW7uIjxVKoORQYyCLBUFk0j1SVd4i5BY9dy2/8TGDJW425s03ItBy95fIJICtbfQPVS8x8Og==
+"@oclif/multi-stage-output@^1.0.15":
+  version "1.0.15"
+  resolved "https://registry.yarnpkg.com/@oclif/multi-stage-output/-/multi-stage-output-1.0.15.tgz#9ac475edc397b7f7526e676a8ee59708dec92231"
+  integrity sha512-otFhpRskErAh3BQn6rBrmUEvszl1IuLdi/QraskLvt2p+7vyaPPh8m5XbjUD8fwEGWnkvmDVaXUD0mVy73C6og==
   dependencies:
     "@oclif/core" "^5.1.8"
     "@types/react" "^19.3.0"
