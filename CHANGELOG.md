@@ -1,3 +1,9 @@
+## [5.2.4](https://github.com/salesforcecli/plugin-data/compare/5.2.3...5.2.4) (2027-01-01)
+
+### Bug Fixes
+
+- **deps:** bump ws from 8.23.2 to 8.23.4 ([ad5d369](https://github.com/salesforcecli/plugin-data/commit/ad5d36953128c09956b114ee71ed9617fd89c858))
+
 ## [5.2.3](https://github.com/salesforcecli/plugin-data/compare/5.2.2...5.2.3) (2027-01-01)
 
 ### Bug Fixes
